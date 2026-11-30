@@ -27,6 +27,33 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 #pages{display:flex;flex-direction:column;gap:12px}
 #pages canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:4px}
 .status{color:var(--muted);padding:24px 0}
+
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:20;font:inherit;font-weight:600;padding:12px 18px;border-radius:999px;border:0;background:var(--accent);color:var(--paper);box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+.sheet{position:fixed;left:0;right:0;bottom:0;height:min(58vh,560px);z-index:15;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.18);display:none;flex-direction:column}
+.sheet.open{display:flex}
+body.sheet-open .wrap{padding-bottom:calc(min(58vh,560px) + 24px)}
+.sheet-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.sheet-head h2{font-size:1rem;margin:0;flex:1 1 auto}
+.sheet-head button,.res button{font:inherit;font-size:.9rem;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.sheet-head .go{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:600}
+.sheet-body{overflow:auto;padding:10px max(16px,env(safe-area-inset-left,0px)) 80px}
+.part{font-size:.85rem;font-weight:700;color:var(--accent);margin:12px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:4px 14px}
+.row{display:flex;align-items:center;gap:4px;padding:3px 4px;border-radius:6px;flex-wrap:wrap}
+.row .n{width:2.4em;text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem;color:var(--muted);margin-right:2px}
+.c{font:inherit;font-size:.85rem;min-width:2.1em;padding:4px 0;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.c[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.c.t{min-width:0;padding:4px 8px;font-size:.78rem}
+.kt{border-bottom:1px solid var(--line);padding:6px 0}
+.kt .lab{font-size:.75rem;color:var(--muted);width:2.4em;text-align:right;margin-right:2px}
+.row.ok{background:rgba(46,160,67,.13)} .row.ng{background:rgba(207,34,46,.13)}
+.mark{font-size:.8rem;font-weight:700;margin-left:4px} .ok .mark{color:#2ea043} .ng .mark{color:#cf222e}
+.why{font-size:.8rem;color:var(--muted);margin:2px 0 0 2.8em}
+.res{background:var(--accent-soft);border-radius:8px;padding:10px 12px;margin:0 0 10px}
+.res table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:4px 0}
+.res td{padding:2px 14px 2px 0}
+.res .big{font-size:1.25rem;font-weight:700}
+.res textarea{width:100%;box-sizing:border-box;font:inherit;font-size:.85rem;margin-top:6px;background:var(--paper);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
 </style>
 </head>
 <body>
@@ -43,7 +70,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     <button role="tab" id="t-q" data-src="m01_q.pdf" aria-selected="false">2 理解度チェック 問題</button>
     <button role="tab" id="t-a" data-src="m01_a.pdf" aria-selected="false">3 解答・解説</button>
   </div>
-  <p class="note">解答・解説は、問題を解き終えてから開いてください。</p>
+  <p class="note">解答・解説は、問題を解き終えてから開いてください。右下の「解答用紙を開く」で、画面の上で答えを選んで採点できます（答えはこのブラウザに保存されます）。</p>
   <div id="pages"><div class="status">読み込み中…</div></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -70,6 +97,94 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
 }));
 show('katate.pdf');
 </script>
+<button class="fab" id="fab" aria-expanded="false" aria-controls="sheet">解答用紙を開く</button>
+<section class="sheet" id="sheet" aria-label="解答用紙">
+  <div class="sheet-head"><h2 id="sh-title">解答用紙</h2>
+    <button class="go" id="grade">採点する</button><button id="clear">消す</button><button id="close">閉じる</button></div>
+  <div class="sheet-body" id="sh-body"></div>
+</section>
+<script>
+const DATA={"types": ["品詞", "動詞の形（時制・態・数）", "前置詞か接続詞か", "代名詞の格", "関係詞", "比較", "語彙・語法"], "katate": [{"a": "A", "t": 2, "w": "空欄の後ろが「the board approves（主語＋動詞）」→ 接続詞の once。during・despite・between は後ろに名詞だけ"}, {"a": "B", "t": 3, "w": "空欄の後ろに名詞 assistant → 名詞の前に置ける所有格 her"}, {"a": "C", "t": 1, "w": "next Monday（未来）と by the finance team（〜によって＝受け身）→ will be reviewed"}, {"a": "B", "t": 0, "w": "冠詞 the と名詞 design の間 → 形容詞 innovative"}, {"a": "A", "t": 6, "w": "4つとも動詞で意味が違う → 意味で選ぶ。form を目的語にとれるのは complete（arrive・respond・agree は前置詞が必要）"}, {"a": "B", "t": 2, "w": "後ろは low enrollment（名詞だけ）→ 前置詞の because of"}, {"a": "C", "t": 0, "w": "動詞 works を説明する → 副詞 diligently"}, {"a": "B", "t": 4, "w": "空欄の後ろに名詞 résumé →「その人の履歴書」で所有の whose"}, {"a": "D", "t": 3, "w": "without any help（誰の手も借りず）→「自分で」の himself"}, {"a": "C", "t": 1, "w": "Since last April（去年の4月から今まで）→ 現在完了 has opened"}, {"a": "A", "t": 0, "w": "冠詞 a と名詞 view の間 → 形容詞 spectacular"}, {"a": "A", "t": 6, "w": "4つとも動詞 → 後ろに人（your manager）を直接とれるのは consult。agree with・depend on・rely on は前置詞が必要"}, {"a": "B", "t": 2, "w": "後ろは the heavy snow（名詞だけ）→ 前置詞の Despite（〜にもかかわらず）"}, {"a": "A", "t": 4, "w": "先行詞は museum（物）で、後ろに主語がない（opened…）→ which"}, {"a": "A", "t": 6, "w": "training を直接目的語にとれるのは attend。participate in・register for は前置詞が必要"}, {"a": "B", "t": 5, "w": "後ろに than → 比較級 faster"}, {"a": "C", "t": 1, "w": "yesterday morning（過去）→ 過去形 arrived"}, {"a": "B", "t": 3, "w": "後ろに名詞 approval → 所有格 her"}, {"a": "A", "t": 2, "w": "後ろは the end of the month（名詞だけ）→ 前置詞として使える until。while・unless・so that は接続詞"}, {"a": "C", "t": 5, "w": "the と in the city（〜の中で）→ 最上級 largest"}, {"a": "B", "t": 0, "w": "The の後ろ、of の前で主語になる所 → 名詞 opening（開店）"}, {"a": "A", "t": 6, "w": "「3月31日までに（締切）」→ by。until は「〜までずっと」（続く動作）。前置詞の意味の問題"}, {"a": "C", "t": 1, "w": "next week（未来）、提案は「話し合われる」側 → 受け身の will be discussed"}, {"a": "B", "t": 6, "w": "Neither と組むのは nor（決まった組み合わせ）"}, {"a": "B", "t": 4, "w": "後ろに名詞 expertise →「その人の専門知識」で whose"}, {"a": "B", "t": 1, "w": "主語は Each（1人ずつ＝単数）→ 三単現の receives。participants（複数）につられない"}, {"a": "B", "t": 0, "w": "動詞 responded を説明する → 副詞 promptly"}, {"a": "A", "t": 2, "w": "後ろは the renovation（名詞だけ）→ 前置詞の during。while・when・as は後ろに主語＋動詞"}, {"a": "C", "t": 3, "w": "動詞 inform の目的語の位置 → 目的格 us"}, {"a": "A", "t": 5, "w": "as … as の間 → 元の形 light（比較級にしない）"}], "m01": "DCDAADBBACBCBCDBCBADAACDCADCBABDDDBACDADCCBDBCDACDAABBAADACCDABBDAABBAADADCDCDAABCBDCBBBCDBBCDAACCDB"};
+const SHORT=["品詞","動詞の形","前置詞/接続詞","代名詞","関係詞","比較","語彙・語法"];
+const L="ABCD";
+const sheet=document.getElementById('sheet'),fab=document.getElementById('fab'),body=document.getElementById('sh-body'),title=document.getElementById('sh-title');
+let cur='katate';
+const KEY={katate:'toeic-katate-v1',m01:'toeic-m01-v1'};
+function load(k){try{return JSON.parse(localStorage.getItem(KEY[k]))||{}}catch(e){return {}}}
+function save(k,s){try{localStorage.setItem(KEY[k],JSON.stringify(s))}catch(e){}}
+function est(r){let s=r<=40?3.75*r:r<=60?150+6.5*(r-40):280+5.375*(r-60);s=Math.round(s/5)*5;return Math.max(5,Math.min(495,s));}
+function chip(cls,label,on,attrs){return `<button class="c ${cls}" aria-pressed="${on?'true':'false'}" ${attrs}>${label}</button>`}
 
+function render(){
+  const s=load(cur);
+  if(cur==='katate'){
+    title.textContent='解答用紙：型当てトレーニング（1〜30）';
+    let h='<div id="res"></div><p class="note" style="margin-top:0">型は全問、答えはSTEP 3（21〜30）だけでもOK（1〜20も選べば採点します）。</p>';
+    DATA.katate.forEach((q,i)=>{const n=i+1,v=s[n]||{};
+      h+=`<div class="kt" id="k${n}"><div class="row" data-n="${n}" data-f="t"><span class="n">${n}.</span><span class="lab">型</span>`+
+        SHORT.map((t,j)=>chip('t',t,v.t===j,`data-v="${j}"`)).join('')+`</div>`+
+        `<div class="row" data-n="${n}" data-f="a"><span class="n"></span><span class="lab">答え</span>`+
+        [...L].map(c=>chip('',c,v.a===c,`data-v="${c}"`)).join('')+`</div><div class="why" hidden></div></div>`;});
+    body.innerHTML=h;
+  }else{
+    title.textContent='解答用紙：理解度チェック M01（101〜200）';
+    const parts=[['Part 5',101,130],['Part 6',131,146],['Part 7（1文書）',147,175],['Part 7（複数文書）',176,200]];
+    let h='<div id="res"></div>';
+    parts.forEach(([nm,a,b])=>{h+=`<div class="part">${nm}　${a}〜${b}</div><div class="grid">`;
+      for(let n=a;n<=b;n++){h+=`<div class="row" data-n="${n}" data-f="a"><span class="n">${n}</span>`+[...L].map(c=>chip('',c,s[n]===c,`data-v="${c}"`)).join('')+`<span class="mark"></span></div>`;}
+      h+='</div>';});
+    body.innerHTML=h;
+  }
+}
+body.addEventListener('click',e=>{
+  const b=e.target.closest('button.c');if(!b)return;
+  const row=b.closest('.row'),n=row.dataset.n,f=row.dataset.f,s=load(cur);
+  const v=f==='t'?Number(b.dataset.v):b.dataset.v;
+  if(cur==='katate'){s[n]=s[n]||{};s[n][f]=(s[n][f]===v)?undefined:v;}
+  else{s[n]=(s[n]===v)?undefined:v;}
+  save(cur,s);
+  row.querySelectorAll('button.c').forEach(x=>x.setAttribute('aria-pressed',(cur==='katate'?s[n][f]:s[n])===(f==='t'?Number(x.dataset.v):x.dataset.v)?'true':'false'));
+});
+function grade(){
+  const s=load(cur),res=document.getElementById('res');
+  if(cur==='katate'){
+    let tOk=0,aOk=0,aN=0;const miss=[];
+    DATA.katate.forEach((q,i)=>{const n=i+1,v=s[n]||{},box=document.getElementById('k'+n);
+      const [rt,ra]=box.querySelectorAll('.row');const why=box.querySelector('.why');
+      const tg=v.t===q.t;if(tg)tOk++;rt.className='row '+(tg?'ok':'ng');
+      const answered=v.a!==undefined&&v.a!==null;const needA=answered||n>20;
+      let ag=true;if(needA){aN++;ag=v.a===q.a;if(ag)aOk++;ra.className='row '+(ag?'ok':'ng');}else ra.className='row';
+      if(!tg||!ag){miss.push(n);why.hidden=false;why.textContent=`正解：型「${SHORT[q.t]}」・答え (${q.a})　${q.w}`;}else{why.hidden=true;}
+    });
+    res.className='res';
+    res.innerHTML=`<div>型 <span class="big">${tOk}</span> / 30　　答え <span class="big">${aOk}</span> / ${aN}</div>`+
+      (miss.length?`<div class="note">間違えた番号（緑以外）：${miss.join(', ')}。下にそれぞれの「どこを見るか」を出しました。</div>`:'<div class="note">全問正解です。</div>');
+  }else{
+    const parts=[['Part 5',101,130],['Part 6',131,146],['Part 7',147,200]];let tot=0;const miss=[];const rows=[];
+    parts.forEach(([nm,a,b])=>{let ok=0;for(let n=a;n<=b;n++){const right=DATA.m01[n-101];const g=s[n]===right;if(g)ok++;else miss.push(n);
+      const row=body.querySelector(`.row[data-n="${n}"]`);row.className='row '+(g?'ok':'ng');row.querySelector('.mark').textContent=g?'○':'× '+right;}
+      tot+=ok;rows.push(`<tr><td>${nm}</td><td>${ok} / ${b-a+1}</td></tr>`);});
+    const blank=Object.keys(DATA.m01).filter(i=>!s[101+Number(i)]).length;
+    const summary=`M01 理解度チェック 結果\n`+parts.map(([nm,a,b])=>{let ok=0;for(let n=a;n<=b;n++)if(s[n]===DATA.m01[n-101])ok++;return `${nm}: ${ok}/${b-a+1}`}).join('\n')+`\n合計: ${tot}/100（推定 約${est(tot)}点）\n間違えた番号: ${miss.join(', ')||'なし'}`;
+    res.className='res';
+    res.innerHTML=`<div>合計 <span class="big">${tot}</span> / 100　推定スコア <span class="big">約${est(tot)}点</span>（±30〜40点の目安）</div><table>${rows.join('')}</table>`+
+      (blank?`<div class="note">未記入 ${blank}問（×として数えています。本番も空欄は0点）</div>`:'')+
+      `<div class="note">下の文をClaudeに送れば、間違えた問題の類題や解き直しにつなげられます。</div><textarea rows="5" readonly id="sum">${summary}</textarea><button id="copy">結果をコピー</button>`;
+    document.getElementById('copy').onclick=async()=>{const t=document.getElementById('sum');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}document.getElementById('copy').textContent='コピーしました';};
+  }
+  body.scrollTop=0;
+}
+document.getElementById('grade').onclick=grade;
+document.getElementById('clear').onclick=()=>{if(confirm('この解答用紙の答えを全部消しますか？')){save(cur,{});render();}};
+function setOpen(o){sheet.classList.toggle('open',o);document.body.classList.toggle('sheet-open',o);fab.hidden=o;fab.setAttribute('aria-expanded',o?'true':'false');}
+fab.onclick=()=>{render();setOpen(true);};
+document.getElementById('close').onclick=()=>setOpen(false);
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  const nxt=b.dataset.src==='katate.pdf'?'katate':'m01';
+  if(nxt!==cur){cur=nxt;if(sheet.classList.contains('open'))render();}
+  fab.textContent=cur==='katate'?'解答用紙を開く（型当て）':'解答用紙を開く（M01）';
+}));
+fab.textContent='解答用紙を開く（型当て）';
+</script>
 </body>
 </html>
