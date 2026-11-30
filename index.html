@@ -29,23 +29,24 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .status{color:var(--muted);padding:24px 0}
 
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:20;font:inherit;font-weight:600;padding:12px 18px;border-radius:999px;border:0;background:var(--accent);color:var(--paper);box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
-.sheet{position:fixed;left:0;right:0;bottom:0;height:min(58vh,560px);z-index:15;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.18);display:none;flex-direction:column}
+.sheet{position:fixed;left:0;right:0;bottom:0;height:var(--sh,min(36vh,340px));z-index:15;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.18);display:none;flex-direction:column}
 .sheet.open{display:flex}
-body.sheet-open .wrap{padding-bottom:calc(min(58vh,560px) + 24px)}
-.sheet-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
-.sheet-head h2{font-size:1rem;margin:0;flex:1 1 auto}
-.sheet-head button,.res button{font:inherit;font-size:.9rem;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+body.sheet-open .wrap{padding-bottom:calc(var(--sh,min(36vh,340px)) + 24px)}
+body.sheet-big{--sh:min(62vh,600px)}
+.sheet-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.sheet-head h2{font-size:.9rem;margin:0;flex:1 1 auto}
+.sheet-head button,.res button{font:inherit;font-size:.8rem;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 .sheet-head .go{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:600}
-.sheet-body{overflow:auto;padding:10px max(16px,env(safe-area-inset-left,0px)) 80px}
-.part{font-size:.85rem;font-weight:700;color:var(--accent);margin:12px 0 4px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:4px 14px}
-.row{display:flex;align-items:center;gap:4px;padding:3px 4px;border-radius:6px;flex-wrap:wrap}
-.row .n{width:2.4em;text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem;color:var(--muted);margin-right:2px}
-.c{font:inherit;font-size:.85rem;min-width:2.1em;padding:4px 0;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.sheet-body{overflow:auto;padding:6px max(16px,env(safe-area-inset-left,0px)) 80px}
+.part{font-size:.8rem;font-weight:700;color:var(--accent);margin:8px 0 2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0 10px}
+.row{display:flex;align-items:center;gap:3px;padding:1px 3px;border-radius:6px;flex-wrap:wrap}
+.row .n{width:2.2em;text-align:right;font-variant-numeric:tabular-nums;font-size:.8rem;color:var(--muted);margin-right:2px}
+.c{font:inherit;font-size:.75rem;min-width:1.9em;padding:2px 0;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 .c[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
-.c.t{min-width:0;padding:4px 8px;font-size:.78rem}
-.kt{border-bottom:1px solid var(--line);padding:6px 0}
-.kt .lab{font-size:.75rem;color:var(--muted);width:2.4em;text-align:right;margin-right:2px}
+.c.t{min-width:0;padding:2px 6px;font-size:.7rem}
+.kt{border-bottom:1px solid var(--line);padding:3px 0}
+.kt .lab{font-size:.7rem;color:var(--muted);width:2.4em;text-align:right;margin-right:2px}
 .row.ok{background:rgba(46,160,67,.13)} .row.ng{background:rgba(207,34,46,.13)}
 .mark{font-size:.8rem;font-weight:700;margin-left:4px} .ok .mark{color:#2ea043} .ng .mark{color:#cf222e}
 .why{font-size:.8rem;color:var(--muted);margin:2px 0 0 2.8em}
@@ -105,7 +106,7 @@ show('katate.pdf');
 <button class="fab" id="fab" aria-expanded="false" aria-controls="sheet">解答用紙を開く</button>
 <section class="sheet" id="sheet" aria-label="解答用紙">
   <div class="sheet-head"><h2 id="sh-title">解答用紙</h2>
-    <button class="go" id="grade">採点する</button><button id="clear">消す</button><button id="close">閉じる</button></div>
+    <button class="go" id="grade">採点する</button><button id="size">広げる</button><button id="clear">消す</button><button id="close">閉じる</button></div>
   <div class="sheet-body" id="sh-body"></div>
 </section>
 <script>
@@ -197,6 +198,7 @@ function grade(){
   body.scrollTop=0;
 }
 document.getElementById('grade').onclick=grade;
+document.getElementById('size').onclick=e=>{const big=document.body.classList.toggle('sheet-big');e.target.textContent=big?'縮める':'広げる';};
 document.getElementById('clear').onclick=()=>{if(confirm('この解答用紙の答えを全部消しますか？')){save(cur,{});render();}};
 function setOpen(o){sheet.classList.toggle('open',o);document.body.classList.toggle('sheet-open',o);fab.hidden=o;fab.setAttribute('aria-expanded',o?'true':'false');}
 fab.onclick=()=>{render();setOpen(true);};
